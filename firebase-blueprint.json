@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "AgencyConfig": {
+      "title": "AgencyConfig",
+      "description": "Workspace-level configuration for Baiswara Solar Agency TA rates and demo seeding state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "taRatePerKm": { "type": "number" },
+        "dailyAllowanceDefault": { "type": "number" },
+        "demoSeeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyName", "taRatePerKm", "dailyAllowanceDefault", "demoSeeded", "createdAt", "updatedAt"]
+    },
+    "FieldOfficer": {
+      "title": "FieldOfficer",
+      "description": "Individual solar trading field officer profile, targets, and live status.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "employeeCode": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[A-Z0-9\\-]+$" },
+        "roleTitle": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "territory": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "monthlyKwTarget": { "type": "number" },
+        "monthlyRevenueTarget": { "type": "number" },
+        "activeStatus": { "type": "string", "enum": ["Checked In", "On Break", "Checked Out", "Offline"] },
+        "lastLat": { "type": "number" },
+        "lastLng": { "type": "number" },
+        "lastLocationName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "trackingActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "employeeCode",
+        "roleTitle",
+        "territory",
+        "phone",
+        "monthlyKwTarget",
+        "monthlyRevenueTarget",
+        "activeStatus",
+        "lastLat",
+        "lastLng",
+        "lastLocationName",
+        "trackingActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceLog": {
+      "title": "AttendanceLog",
+      "description": "Field officer daily shift check-in/check-out log with employer verification status.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "shiftType": { "type": "string", "enum": ["Field Visit", "Dealer Meet", "Site Survey"] },
+        "status": { "type": "string", "enum": ["Checked In", "On Break", "Checked Out", "Late"] },
+        "checkInIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "checkOutIso": { "type": "string", "maxLength": 40 },
+        "durationMinutes": { "type": "number" },
+        "locationNote": { "type": "string", "maxLength": 200 },
+        "proofNote": { "type": "string", "maxLength": 200 },
+        "approvalStatus": { "type": "string", "enum": ["Pending", "Approved", "Flagged"] },
+        "employerNote": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "officerId",
+        "officerName",
+        "dateKey",
+        "shiftType",
+        "status",
+        "checkInIso",
+        "checkOutIso",
+        "durationMinutes",
+        "locationNote",
+        "proofNote",
+        "approvalStatus",
+        "employerNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaClaim": {
+      "title": "TaClaim",
+      "description": "GPS route summary and Travel Allowance (TA) claim for a field officer.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "routeTitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "stopsCount": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "ratePerKm": { "type": "number" },
+        "travelAmount": { "type": "number" },
+        "dailyAllowance": { "type": "number" },
+        "tollOtherAmount": { "type": "number" },
+        "totalTaAmount": { "type": "number" },
+        "waypointsSummary": { "type": "string", "maxLength": 400 },
+        "lastLat": { "type": "number" },
+        "lastLng": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Queried", "Reimbursed"] },
+        "employerNote": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "officerId",
+        "officerName",
+        "dateKey",
+        "routeTitle",
+        "stopsCount",
+        "distanceKm",
+        "ratePerKm",
+        "travelAmount",
+        "dailyAllowance",
+        "tollOtherAmount",
+        "totalTaAmount",
+        "waypointsSummary",
+        "lastLat",
+        "lastLng",
+        "status",
+        "employerNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SalesRecord": {
+      "title": "SalesRecord",
+      "description": "Individual solar panel trading deal or pipeline entry logged per field officer.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerType": { "type": "string", "enum": ["Dealer", "Commercial", "Residential", "Agricultural"] },
+        "location": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "productType": { "type": "string", "enum": ["Mono PERC", "TOPCon", "Bifacial", "Inverter/BOS"] },
+        "capacityKw": { "type": "number" },
+        "amountInr": { "type": "number" },
+        "stage": { "type": "string", "enum": ["Inquiry", "Site Survey", "Quote Sent", "Order Booked"] },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "employerVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "officerId",
+        "officerName",
+        "customerName",
+        "customerType",
+        "location",
+        "productType",
+        "capacityKw",
+        "amountInr",
+        "stage",
+        "dateKey",
+        "notes",
+        "employerVerified",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable live employer audit event stream synced across all field modules.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "actorRole": { "type": "string", "enum": ["Field Officer", "Employer"] },
+        "module": { "type": "string", "enum": ["Attendance", "GPS & TA", "Sales", "Team", "System"] },
+        "actionSummary": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "actorName", "actorRole", "module", "actionSummary", "targetId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/agencyConfigs/{ownerId}": {
+      "schema": { "$ref": "#/entities/AgencyConfig" },
+      "description": "Workspace TA rates and agency settings owned by the authenticated user."
+    },
+    "/officers/{officerId}": {
+      "schema": { "$ref": "#/entities/FieldOfficer" },
+      "description": "Field officers belonging to the workspace with live status and targets."
+    },
+    "/attendanceLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AttendanceLog" },
+      "description": "Attendance check-ins, breaks, check-outs, and employer approvals."
+    },
+    "/taClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/TaClaim" },
+      "description": "GPS route logs and Travel Allowance claims with approval workflow."
+    },
+    "/salesRecords/{saleId}": {
+      "schema": { "$ref": "#/entities/SalesRecord" },
+      "description": "Individual field officer solar panel sales pipeline and booked orders."
+    },
+    "/auditLogs/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Live timestamped employer audit trail for all operational events."
+    }
+  }
+}

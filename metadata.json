@@ -1,0 +1,6 @@
+{
+  "name": "Baiswara Solar Agency App",
+  "description": "Mobile-first Field Force Assessment (FFA) and live employer command application for Baiswara Solar Agency — solar panel trading attendance, GPS & TA tracking, and individual sales performance.",
+  "requestFramePermissions": ["geolocation", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

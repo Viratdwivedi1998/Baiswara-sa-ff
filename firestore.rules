@@ -1,0 +1,375 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'dwivedisomil198@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerResource() {
+      return isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    function isOwnerOrAdminResource() {
+      return isOwnerResource() || isAdmin();
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function officerBelongsToOwner(officerId, ownerId) {
+      return isValidId(officerId) &&
+        exists(/databases/$(database)/documents/officers/$(officerId)) &&
+        get(/databases/$(database)/documents/officers/$(officerId)).data.ownerId == ownerId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAgencyConfig(data) {
+      return data.keys().hasAll([
+          'ownerId', 'companyName', 'taRatePerKm', 'dailyAllowanceDefault',
+          'demoSeeded', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'companyName', 'taRatePerKm', 'dailyAllowanceDefault',
+          'demoSeeded', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 100 &&
+        data.taRatePerKm is number && data.taRatePerKm >= 0.5 && data.taRatePerKm <= 50 &&
+        data.dailyAllowanceDefault is number && data.dailyAllowanceDefault >= 0 && data.dailyAllowanceDefault <= 5000 &&
+        data.demoSeeded is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFieldOfficer(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'employeeCode', 'roleTitle', 'territory', 'phone',
+          'monthlyKwTarget', 'monthlyRevenueTarget', 'activeStatus',
+          'lastLat', 'lastLng', 'lastLocationName', 'trackingActive',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'employeeCode', 'roleTitle', 'territory', 'phone',
+          'monthlyKwTarget', 'monthlyRevenueTarget', 'activeStatus',
+          'lastLat', 'lastLng', 'lastLocationName', 'trackingActive',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.employeeCode is string && data.employeeCode.size() >= 2 && data.employeeCode.size() <= 24 &&
+        data.employeeCode.matches('^[A-Z0-9\\-]+$') &&
+        data.roleTitle is string && data.roleTitle.size() >= 2 && data.roleTitle.size() <= 60 &&
+        data.territory is string && data.territory.size() >= 2 && data.territory.size() <= 80 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 &&
+        data.monthlyKwTarget is number && data.monthlyKwTarget >= 1 && data.monthlyKwTarget <= 10000 &&
+        data.monthlyRevenueTarget is number && data.monthlyRevenueTarget >= 1000 && data.monthlyRevenueTarget <= 100000000 &&
+        data.activeStatus in ['Checked In', 'On Break', 'Checked Out', 'Offline'] &&
+        data.lastLat is number && data.lastLat >= -90 && data.lastLat <= 90 &&
+        data.lastLng is number && data.lastLng >= -180 && data.lastLng <= 180 &&
+        data.lastLocationName is string && data.lastLocationName.size() >= 1 && data.lastLocationName.size() <= 120 &&
+        data.trackingActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'officerId', 'officerName', 'dateKey', 'shiftType', 'status',
+          'checkInIso', 'checkOutIso', 'durationMinutes', 'locationNote', 'proofNote',
+          'approvalStatus', 'employerNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'officerId', 'officerName', 'dateKey', 'shiftType', 'status',
+          'checkInIso', 'checkOutIso', 'durationMinutes', 'locationNote', 'proofNote',
+          'approvalStatus', 'employerNote', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.officerId) &&
+        data.officerName is string && data.officerName.size() >= 2 && data.officerName.size() <= 80 &&
+        isValidDateKey(data.dateKey) &&
+        data.shiftType in ['Field Visit', 'Dealer Meet', 'Site Survey'] &&
+        data.status in ['Checked In', 'On Break', 'Checked Out', 'Late'] &&
+        data.checkInIso is string && data.checkInIso.size() >= 10 && data.checkInIso.size() <= 40 &&
+        data.checkOutIso is string && data.checkOutIso.size() <= 40 &&
+        data.durationMinutes is number && data.durationMinutes >= 0 && data.durationMinutes <= 1440 &&
+        data.locationNote is string && data.locationNote.size() <= 200 &&
+        data.proofNote is string && data.proofNote.size() <= 200 &&
+        data.approvalStatus in ['Pending', 'Approved', 'Flagged'] &&
+        data.employerNote is string && data.employerNote.size() <= 200 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTaClaim(data) {
+      return data.keys().hasAll([
+          'ownerId', 'officerId', 'officerName', 'dateKey', 'routeTitle', 'stopsCount',
+          'distanceKm', 'ratePerKm', 'travelAmount', 'dailyAllowance', 'tollOtherAmount',
+          'totalTaAmount', 'waypointsSummary', 'lastLat', 'lastLng', 'status',
+          'employerNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'officerId', 'officerName', 'dateKey', 'routeTitle', 'stopsCount',
+          'distanceKm', 'ratePerKm', 'travelAmount', 'dailyAllowance', 'tollOtherAmount',
+          'totalTaAmount', 'waypointsSummary', 'lastLat', 'lastLng', 'status',
+          'employerNote', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.officerId) &&
+        data.officerName is string && data.officerName.size() >= 2 && data.officerName.size() <= 80 &&
+        isValidDateKey(data.dateKey) &&
+        data.routeTitle is string && data.routeTitle.size() >= 2 && data.routeTitle.size() <= 120 &&
+        data.stopsCount is number && data.stopsCount >= 1 && data.stopsCount <= 50 &&
+        data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 2000 &&
+        data.ratePerKm is number && data.ratePerKm >= 0.5 && data.ratePerKm <= 50 &&
+        data.travelAmount is number && data.travelAmount >= 0 && data.travelAmount <= 100000 &&
+        data.dailyAllowance is number && data.dailyAllowance >= 0 && data.dailyAllowance <= 10000 &&
+        data.tollOtherAmount is number && data.tollOtherAmount >= 0 && data.tollOtherAmount <= 20000 &&
+        data.totalTaAmount is number && data.totalTaAmount >= 0 && data.totalTaAmount <= 130000 &&
+        data.waypointsSummary is string && data.waypointsSummary.size() <= 400 &&
+        data.lastLat is number && data.lastLat >= -90 && data.lastLat <= 90 &&
+        data.lastLng is number && data.lastLng >= -180 && data.lastLng <= 180 &&
+        data.status in ['Pending', 'Approved', 'Queried', 'Reimbursed'] &&
+        data.employerNote is string && data.employerNote.size() <= 200 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSalesRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'officerId', 'officerName', 'customerName', 'customerType',
+          'location', 'productType', 'capacityKw', 'amountInr', 'stage',
+          'dateKey', 'notes', 'employerVerified', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'officerId', 'officerName', 'customerName', 'customerType',
+          'location', 'productType', 'capacityKw', 'amountInr', 'stage',
+          'dateKey', 'notes', 'employerVerified', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.officerId) &&
+        data.officerName is string && data.officerName.size() >= 2 && data.officerName.size() <= 80 &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.customerType in ['Dealer', 'Commercial', 'Residential', 'Agricultural'] &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 100 &&
+        data.productType in ['Mono PERC', 'TOPCon', 'Bifacial', 'Inverter/BOS'] &&
+        data.capacityKw is number && data.capacityKw >= 0.5 && data.capacityKw <= 5000 &&
+        data.amountInr is number && data.amountInr >= 1000 && data.amountInr <= 500000000 &&
+        data.stage in ['Inquiry', 'Site Survey', 'Quote Sent', 'Order Booked'] &&
+        isValidDateKey(data.dateKey) &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.employerVerified is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'actorName', 'actorRole', 'module', 'actionSummary', 'targetId', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'actorName', 'actorRole', 'module', 'actionSummary', 'targetId', 'createdAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.actorName is string && data.actorName.size() >= 2 && data.actorName.size() <= 80 &&
+        data.actorRole in ['Field Officer', 'Employer'] &&
+        data.module in ['Attendance', 'GPS & TA', 'Sales', 'Team', 'System'] &&
+        data.actionSummary is string && data.actionSummary.size() >= 2 && data.actionSummary.size() <= 240 &&
+        data.targetId is string && data.targetId.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Admins registry (read-only for self/admin; client writes forbidden)
+    match /admins/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Agency Config (1 doc per workspace owner)
+    match /agencyConfigs/{ownerId} {
+      allow get: if isVerified() && isValidId(ownerId) && (request.auth.uid == ownerId || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(ownerId) &&
+        ownerId == request.auth.uid &&
+        isValidAgencyConfig(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(ownerId) &&
+        isValidAgencyConfig(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isOwnerOrAdminResource()) &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['companyName', 'taRatePerKm', 'dailyAllowanceDefault', 'demoSeeded', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(ownerId) && isOwnerOrAdminResource();
+    }
+
+    // Field Officers (contains phone PII -> strictly owner or admin)
+    match /officers/{officerId} {
+      allow get: if isVerified() && isValidId(officerId) && isOwnerOrAdminResource();
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(officerId) &&
+        isValidFieldOfficer(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(officerId) &&
+        isValidFieldOfficer(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isOwnerOrAdminResource() &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['activeStatus', 'lastLat', 'lastLng', 'lastLocationName', 'trackingActive', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'roleTitle', 'territory', 'phone', 'monthlyKwTarget', 'monthlyRevenueTarget', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(officerId) && isOwnerOrAdminResource();
+    }
+
+    // Attendance Logs
+    match /attendanceLogs/{logId} {
+      allow get: if isVerified() && isValidId(logId) && isOwnerOrAdminResource();
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(logId) &&
+        isValidAttendanceLog(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        officerBelongsToOwner(incoming().officerId, request.auth.uid);
+      allow update: if isVerified() &&
+        isValidId(logId) &&
+        isValidAttendanceLog(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().officerId == existing().officerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isOwnerOrAdminResource() &&
+        (
+          isAdmin() ||
+          (
+            existing().status != 'Checked Out' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'checkOutIso', 'durationMinutes', 'locationNote', 'proofNote', 'updatedAt'])
+          ) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'employerNote', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(logId) && isOwnerOrAdminResource();
+    }
+
+    // GPS Routes & TA Claims
+    match /taClaims/{claimId} {
+      allow get: if isVerified() && isValidId(claimId) && isOwnerOrAdminResource();
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(claimId) &&
+        isValidTaClaim(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        officerBelongsToOwner(incoming().officerId, request.auth.uid);
+      allow update: if isVerified() &&
+        isValidId(claimId) &&
+        isValidTaClaim(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().officerId == existing().officerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isOwnerOrAdminResource() &&
+        (
+          isAdmin() ||
+          (
+            existing().status != 'Reimbursed' && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'routeTitle', 'stopsCount', 'distanceKm', 'ratePerKm', 'travelAmount',
+                'dailyAllowance', 'tollOtherAmount', 'totalTaAmount', 'waypointsSummary',
+                'lastLat', 'lastLng', 'status', 'updatedAt'
+              ]) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'employerNote', 'updatedAt'])
+            )
+          )
+        );
+      allow delete: if isVerified() && isValidId(claimId) && isOwnerOrAdminResource();
+    }
+
+    // Sales Records
+    match /salesRecords/{saleId} {
+      allow get: if isVerified() && isValidId(saleId) && isOwnerOrAdminResource();
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(saleId) &&
+        isValidSalesRecord(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        officerBelongsToOwner(incoming().officerId, request.auth.uid);
+      allow update: if isVerified() &&
+        isValidId(saleId) &&
+        isValidSalesRecord(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().officerId == existing().officerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isOwnerOrAdminResource() &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'customerType', 'location', 'productType', 'capacityKw', 'amountInr', 'stage', 'notes', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['employerVerified', 'stage', 'notes', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(saleId) && isOwnerOrAdminResource();
+    }
+
+    // Audit Logs (immutable append-only trail; owner/admin can purge on Demo Reset)
+    match /auditLogs/{auditId} {
+      allow get: if isVerified() && isValidId(auditId) && isOwnerOrAdminResource();
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(auditId) &&
+        isValidAuditLog(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(auditId) && isOwnerOrAdminResource();
+    }
+  }
+}
